@@ -2,7 +2,7 @@
 
 Connect Claude, Cursor or any MCP client to your [TrueProxies](https://trueproxies.com) account. Ask about plans and prices, your services, traffic used, live traffic, usage history and invoices, generate endpoints and check a connection.
 
-The server cannot buy, pay, change your proxy password or change trusted IPs. Every tool only reads, except `check_connection`, which sends one request through your service.
+The server cannot buy, pay, change your proxy password or change the IP whitelist. Every tool only reads, except `check_connection`, which sends one request through your service.
 
 ## Tools
 
@@ -19,11 +19,11 @@ The server cannot buy, pay, change your proxy password or change trusted IPs. Ev
 | `get_invoice` | One invoice | `billing:read` |
 | `generate_endpoints` | Proxy connection lines, including the username and password | `proxy:read` |
 | `check_connection` | The result and exit IP of one request through your service. It uses a little traffic and starts an unused free trial. | `proxy:read` |
-| `list_trusted_ips` | Trusted IPs of a service | `proxy:read` |
+| `list_trusted_ips` | The IP whitelist of a service | `proxy:read` |
 
 ## API key
 
-Create an API key in the [TrueProxies dashboard](https://dashboard.trueproxies.com) under API keys. For read-only use, give it `services:read` and `billing:read`. Add `proxy:read` only if the assistant should generate endpoints, check connections or list trusted IPs: endpoints contain your proxy password.
+Create an API key in the [TrueProxies dashboard](https://dashboard.trueproxies.com) under **API**. For read-only use, give it `services:read` and `billing:read`. Add `proxy:read` only if the assistant should generate endpoints, check connections or list whitelisted IPs: endpoints contain your proxy password.
 
 ## Connect
 

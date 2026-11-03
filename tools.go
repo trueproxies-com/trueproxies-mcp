@@ -69,7 +69,7 @@ func tool(name, title, description string, readOnly, openWorld bool) *mcp.Tool {
 }
 
 type plansIn struct {
-	Product string `json:"product,omitempty" jsonschema:"Only this product: datacenter_ipv6, residential_ipv4_unlimited, residential_ipv4_unlimited_pro or residential_ipv4_gb"`
+	Product string `json:"product,omitempty" jsonschema:"Only this product: residential_ipv4_gb, residential_ipv4_premium, residential_ipv4_lite, residential_ipv4_unlimited, residential_ipv4_unlimited_pro, isp_dedicated, residential_ipv6 or datacenter_ipv6"`
 	Term    string `json:"term,omitempty" jsonschema:"Only this billing term: hour, day, week or month. Traffic packs have no term."`
 }
 
@@ -91,7 +91,7 @@ type usageHistoryIn struct {
 type listInvoicesIn struct {
 	ServiceID string `json:"service_id,omitempty" jsonschema:"Only invoices for this service ID (a UUID)"`
 	Status    string `json:"status,omitempty" jsonschema:"open, paid or cancelled"`
-	Kind      string `json:"kind,omitempty" jsonschema:"purchase, renewal, topup, custom, wallet_topup or white_label"`
+	Kind      string `json:"kind,omitempty" jsonschema:"purchase, renewal, topup, upgrade, custom, wallet_topup or white_label"`
 	Cursor    string `json:"cursor,omitempty" jsonschema:"next_cursor from the previous page"`
 	Limit     int    `json:"limit,omitempty" jsonschema:"Page size, 1 to 100. Default 25."`
 }
@@ -108,7 +108,7 @@ type checkIn struct {
 	Region    string `json:"region,omitempty" jsonschema:"Region code, if the service supports region targeting"`
 	ASN       string `json:"asn,omitempty" jsonschema:"ASN digits without the AS prefix, if the service supports ASN targeting"`
 	Session   string `json:"session,omitempty" jsonschema:"Session type. sticky (Sticky) reuses an IP while available, for the session lifetime. rotate (Rotating) requests a new IP per connection, and the same IP can appear again. none uses the service default."`
-	Lifetime  int    `json:"lifetime,omitempty" jsonschema:"Sticky session lifetime in seconds, only with session sticky: 60 to 86400, or from 1 when the service has session_lifetime_seconds, at most 1800 with session_lifetime_30m, and whole minutes on Residential IPv4 Unlimited and Unlimited Pro"`
+	Lifetime  int    `json:"lifetime,omitempty" jsonschema:"Sticky session lifetime in seconds, only with session sticky: 60 to 86400, or from 1 when the service has session_lifetime_seconds, and whole minutes on Residential IPv4 Unlimited and Unlimited Pro"`
 }
 
 type endpointsIn struct {
@@ -121,7 +121,7 @@ type endpointsIn struct {
 	Region    string `json:"region,omitempty" jsonschema:"Region code, if the service supports region targeting"`
 	ASN       string `json:"asn,omitempty" jsonschema:"ASN digits without the AS prefix, if the service supports ASN targeting"`
 	Session   string `json:"session,omitempty" jsonschema:"Session type. sticky (Sticky) reuses an IP while available, for the session lifetime. rotate (Rotating) requests a new IP per connection, and the same IP can appear again. none uses the service default."`
-	Lifetime  int    `json:"lifetime,omitempty" jsonschema:"Sticky session lifetime in seconds, only with session sticky: 60 to 86400, or from 1 when the service has session_lifetime_seconds, at most 1800 with session_lifetime_30m, and whole minutes on Residential IPv4 Unlimited and Unlimited Pro"`
+	Lifetime  int    `json:"lifetime,omitempty" jsonschema:"Sticky session lifetime in seconds, only with session sticky: 60 to 86400, or from 1 when the service has session_lifetime_seconds, and whole minutes on Residential IPv4 Unlimited and Unlimited Pro"`
 }
 
 // The values the API accepts, so clients can offer them and bad values fail
@@ -158,8 +158,8 @@ func with(t *mcp.Tool, s *jsonschema.Schema) *mcp.Tool {
 
 func (t *tools) register(s *mcp.Server) {
 	mcp.AddTool(s, with(tool("list_plans", "List plans and prices",
-		"Lists TrueProxies plans and traffic packs: price in US cents, term, speed, connection limits, traffic allowance and targeting capabilities. Also returns the cities available for city targeting and whether the free trial is open. Traffic packs (residential_ipv4_gb) have no term; their traffic is valid for 30 days. No API key needed.",
-		true, false), input[plansIn](map[string][]any{"product": {"datacenter_ipv6", "residential_ipv4_unlimited", "residential_ipv4_unlimited_pro", "residential_ipv4_gb"}, "term": {"hour", "day", "week", "month"}}, nil)), t.listPlans)
+		"Lists TrueProxies plans and traffic packs: price in US cents, term, speed, connection limits, traffic allowance and targeting capabilities. Also returns the cities available for city targeting and whether the free trial is open. Traffic packs (residential_ipv4_gb, residential_ipv4_premium, residential_ipv4_lite) have no term, and their traffic never expires. Static ISP (isp_dedicated) is priced per IP for each carrier, named in display_name. No API key needed.",
+		true, false), input[plansIn](map[string][]any{"product": {"residential_ipv4_gb", "residential_ipv4_premium", "residential_ipv4_lite", "residential_ipv4_unlimited", "residential_ipv4_unlimited_pro", "isp_dedicated", "residential_ipv6", "datacenter_ipv6"}, "term": {"hour", "day", "week", "month"}}, nil)), t.listPlans)
 
 	mcp.AddTool(s, tool("get_account", "Get your account",
 		"Returns the TrueProxies account that owns the API key: account reference, email, role, status and billing details.",
@@ -184,7 +184,7 @@ func (t *tools) register(s *mcp.Server) {
 	})
 
 	mcp.AddTool(s, tool("get_traffic_used", "Get traffic used and remaining",
-		"Returns traffic for one service, in bytes: bytes_out is downloaded and bytes_in is uploaded since the service started, remaining_bytes is traffic remaining and allowance_bytes is the allowance. traffic_batches lists traffic packs with their expiry. Traffic can take about a minute to appear.",
+		"Returns traffic for one service, in bytes: bytes_out is downloaded and bytes_in is uploaded since the service started, remaining_bytes is traffic remaining and allowance_bytes is the allowance. traffic_batches lists traffic packs; traffic bought now never expires, and only older packs carry an expiry. Traffic can take about a minute to appear.",
 		true, false), func(ctx context.Context, req *mcp.CallToolRequest, in serviceIn) (*mcp.CallToolResult, any, error) {
 		if !uuidPattern.MatchString(in.ServiceID) {
 			return fail(msgBadServiceID)
@@ -217,7 +217,7 @@ func (t *tools) register(s *mcp.Server) {
 
 	mcp.AddTool(s, with(tool("list_invoices", "List invoices",
 		"Lists invoices with status (open, paid or cancelled), kind, amount in cents and the service each belongs to. Paginated: pass next_cursor from the previous response as cursor.",
-		true, false), input[listInvoicesIn](map[string][]any{"status": {"open", "paid", "cancelled"}, "kind": {"purchase", "renewal", "topup", "custom", "wallet_topup", "white_label"}}, pageSize)), func(ctx context.Context, req *mcp.CallToolRequest, in listInvoicesIn) (*mcp.CallToolResult, any, error) {
+		true, false), input[listInvoicesIn](map[string][]any{"status": {"open", "paid", "cancelled"}, "kind": {"purchase", "renewal", "topup", "upgrade", "custom", "wallet_topup", "white_label"}}, pageSize)), func(ctx context.Context, req *mcp.CallToolRequest, in listInvoicesIn) (*mcp.CallToolResult, any, error) {
 		if in.ServiceID != "" && !uuidPattern.MatchString(in.ServiceID) {
 			return fail(msgBadServiceID)
 		}
@@ -260,8 +260,8 @@ func (t *tools) register(s *mcp.Server) {
 		return t.call(ctx, req, "check_connection", scopeProxy, http.MethodPost, "/v1/services/"+in.ServiceID+"/check", nil, body)
 	})
 
-	mcp.AddTool(s, tool("list_trusted_ips", "List trusted IPs",
-		"Lists the trusted IPs of a service: addresses allowed to connect without the proxy password.",
+	mcp.AddTool(s, tool("list_trusted_ips", "List whitelisted IPs",
+		"Lists the IP whitelist of a service: addresses allowed to connect without the proxy password.",
 		true, false), func(ctx context.Context, req *mcp.CallToolRequest, in serviceIn) (*mcp.CallToolResult, any, error) {
 		if !uuidPattern.MatchString(in.ServiceID) {
 			return fail(msgBadServiceID)
