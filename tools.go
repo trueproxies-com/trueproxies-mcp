@@ -115,7 +115,7 @@ type endpointsIn struct {
 	ServiceID string `json:"service_id" jsonschema:"Service ID (a UUID) from list_services"`
 	Protocol  string `json:"protocol,omitempty" jsonschema:"http, https or socks5"`
 	Format    string `json:"format,omitempty" jsonschema:"Line format: host:port:user:pass (default), user:pass@host:port, user:pass, host:port, url or curl"`
-	Count     int    `json:"count,omitempty" jsonschema:"With session sticky, how many sticky sessions to return, 1 to 1000. Other session types return one line."`
+	Count     int    `json:"count,omitempty" jsonschema:"With session sticky, how many sticky sessions to return, 1 to 50000. Other session types return one line."`
 	Country   string `json:"country,omitempty" jsonschema:"Two-letter country code, if the service supports country targeting"`
 	City      string `json:"city,omitempty" jsonschema:"City in lowercase letters, digits and underscores, if the service supports city targeting"`
 	Region    string `json:"region,omitempty" jsonschema:"Region code, if the service supports region targeting"`
@@ -235,8 +235,8 @@ func (t *tools) register(s *mcp.Server) {
 	})
 
 	mcp.AddTool(s, with(tool("generate_endpoints", "Generate endpoints",
-		"Builds proxy connection lines for a service with the chosen protocol, format, location targeting and session type: one line, or up to 1,000 sticky sessions with session sticky. Does not change the service. The output contains the proxy username and password, which let anyone who has them use the service.",
-		true, false), input[endpointsIn](map[string][]any{"protocol": protocols, "session": sessions, "format": {"host:port:user:pass", "user:pass@host:port", "user:pass", "host:port", "url", "curl"}}, map[string][2]float64{"count": {1, 1000}, "lifetime": {1, 86400}})), func(ctx context.Context, req *mcp.CallToolRequest, in endpointsIn) (*mcp.CallToolResult, any, error) {
+		"Builds proxy connection lines for a service with the chosen protocol, format, location targeting and session type: one line, or up to 50,000 sticky sessions with session sticky. Does not change the service. The output contains the proxy username and password, which let anyone who has them use the service.",
+		true, false), input[endpointsIn](map[string][]any{"protocol": protocols, "session": sessions, "format": {"host:port:user:pass", "user:pass@host:port", "user:pass", "host:port", "url", "curl"}}, map[string][2]float64{"count": {1, 50000}, "lifetime": {1, 86400}})), func(ctx context.Context, req *mcp.CallToolRequest, in endpointsIn) (*mcp.CallToolResult, any, error) {
 		if !uuidPattern.MatchString(in.ServiceID) {
 			return fail(msgBadServiceID)
 		}

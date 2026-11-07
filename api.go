@@ -19,11 +19,11 @@ import (
 // anonymous caller's catalog request from one address.
 const catalogTTL = 5 * time.Minute
 
-// maxResponse caps an API response body; 1,000 endpoints fit well inside it.
-const maxResponse = 4 << 20
+// maxResponse caps an API response body; 50,000 endpoints fit inside it.
+const maxResponse = 16 << 20
 
 // errTooLarge reports an API response over maxResponse.
-var errTooLarge = errors.New("API response larger than 4 MB")
+var errTooLarge = errors.New("API response larger than 16 MB")
 
 // apiClient calls the TrueProxies customer API. It holds no credentials: each
 // call carries the caller's Authorization header value.
