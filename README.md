@@ -1,5 +1,7 @@
 # TrueProxies MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-trueproxies-com-trueproxies-mcp-91fc6953/badge.svg)](https://www.tensorblock.co/mcp/servers/github-trueproxies-com-trueproxies-mcp-91fc6953)
+
 Connect Claude, Cursor or any MCP client to your [TrueProxies](https://trueproxies.com) account. Ask about plans and prices, your services, traffic used, live traffic, usage history and invoices, generate endpoints and check a connection.
 
 The server cannot buy, pay, change your proxy password or change the IP whitelist. Every tool only reads, except `check_connection`, which sends one request through your service.
